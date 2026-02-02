@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>皮膚観察表</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="スキンケア">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log("PWA Service Worker Registered"));
+  }
+</script>
+
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2>皮膚観察表</h2>
+            <p>認証が必要です</p>
+            <input type="password" id="app-password" placeholder="パスワードを入力">
+            <button class="save-btn" onclick="login()">ログイン</button>
+        </div>
+    </div>
+
+    <div id="main-screen" class="hidden">
+        <header>
+            <div class="header-left">
+                <h1>皮膚観察表　状況一覧</h1>
+                <div class="legend-container">
+                    <div class="legend-item status-ok">
+                        <span class="status-icon">✅</span>
+                        <span class="status-label">正常</span>
+                    </div>
+                    <div class="legend-item status-alert">
+                        <span class="status-icon">⚠️</span>
+                        <span class="status-label">処置中</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="secondary-btn" onclick="showRoomManager()">管理・編集</button>
+                <button class="secondary-btn" onclick="logout()" style="background:#dc3545">終了</button>
+            </div>
+        </header>
+
+        <div id="floor-selector" class="floor-tabs"></div>
+        
+        <div id="room-grid" class="grid">
+            </div>
+    </div>
+
+    <div id="detail-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-room-number"></h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+
+            <div class="modal-body-container">
+                
+                <section id="active-treatments-area" class="info-box hidden">
+                    <h3 class="section-title active-title">⚠️ 現在継続中の処置</h3>
+                    <div id="active-list"></div>
+                </section>
+
+                <hr class="section-divider">
+
+                <section class="form-wrapper">
+                    <form id="record-form">
+                        <div class="form-section highlight-border">
+                            <h3>📝 新規トラブル報告・指示</h3>
+                            <input type="text" id="staff-name" placeholder="報告スタッフ名" required>
+                            
+                            <div class="label-hint">症状カテゴリ</div>
+                            <select id="category" onchange="toggleOther('category', 'category-other')">
+                                <option value="内出血">内出血</option>
+                                <option value="表皮剥離">表皮剥離</option>
+                                <option value="褥瘡">褥瘡</option>
+                                <option value="発赤">発赤</option>
+                                <option value="水虫">水虫</option>
+                                <option value="その他">その他</option>
+                            </select>
+                            <input type="text" id="category-other" class="hidden" placeholder="具体的な症状名を入力">
+
+                            <div class="label-hint">部位選択（全身30箇所）</div>
+                            <div class="body-selector-container">
+                                <div class="body-selector">
+                                    <div class="body-view">
+                                        <span class="view-label">前面 (Front)</span>
+                                        <svg viewBox="0 0 200 450" class="human-body-svg-full">
+                                            <circle class="part-svg" data-part="頭部" cx="100" cy="20" r="15"/>
+                                            <circle class="part-svg" data-part="顔（目・鼻・口）" cx="100" cy="40" r="12"/>
+                                            <rect class="part-svg" data-part="右耳" x="83" y="35" width="5" height="10"/>
+                                            <rect class="part-svg" data-part="左耳" x="112" y="35" width="5" height="10"/>
+                                            <rect class="part-svg" data-part="首" x="90" y="55" width="20" height="10"/>
+                                            <rect class="part-svg" data-part="右肩" x="45" y="70" width="20" height="15"/>
+                                            <rect class="part-svg" data-part="左肩" x="135" y="70" width="20" height="15"/>
+                                            <rect class="part-svg" data-part="胸部" x="70" y="70" width="60" height="25"/>
+                                            <rect class="part-svg" data-part="乳房" x="70" y="95" width="60" height="15"/>
+                                            <rect class="part-svg" data-part="右上腕" x="45" y="85" width="18" height="50"/>
+                                            <rect class="part-svg" data-part="左上腕" x="137" y="85" width="18" height="50"/>
+                                            <rect class="part-svg" data-part="腹部" x="70" y="110" width="60" height="30"/>
+                                            <rect class="part-svg" data-part="右前腕" x="42" y="135" width="18" height="50"/>
+                                            <rect class="part-svg" data-part="左前腕" x="140" y="135" width="18" height="50"/>
+                                            <rect class="part-svg" data-part="下腹部" x="75" y="140" width="50" height="20"/>
+                                            <rect class="part-svg" data-part="鼠径部" x="75" y="160" width="50" height="10"/>
+                                            <rect class="part-svg" data-part="陰部" x="90" y="170" width="20" height="15"/>
+                                            <rect class="part-svg" data-part="右手の平" x="35" y="195" width="25" height="20"/>
+                                            <rect class="part-svg" data-part="左手の平" x="140" y="195" width="25" height="20"/>
+                                            <rect class="part-svg" data-part="右大腿" x="70" y="185" width="28" height="80"/>
+                                            <rect class="part-svg" data-part="左大腿" x="102" y="185" width="28" height="80"/>
+                                            <circle class="part-svg" data-part="右膝" cx="84" cy="275" r="12"/>
+                                            <circle class="part-svg" data-part="左膝" cx="116" cy="275" r="12"/>
+                                            <rect class="part-svg" data-part="右下腿" x="72" y="290" width="24" height="70"/>
+                                            <rect class="part-svg" data-part="左下腿" x="104" y="290" width="24" height="70"/>
+                                            <rect class="part-svg" data-part="右足首" x="72" y="360" width="24" height="10"/>
+                                            <rect class="part-svg" data-part="左足首" x="104" y="360" width="24" height="10"/>
+                                            <rect class="part-svg" data-part="右足背部" x="65" y="370" width="30" height="25"/>
+                                            <rect class="part-svg" data-part="左足背部" x="105" y="370" width="30" height="25"/>
+                                            <rect class="part-svg" data-part="右足趾部" x="65" y="395" width="30" height="10"/>
+                                            <rect class="part-svg" data-part="左足趾部" x="105" y="395" width="30" height="10"/>
+                                        </svg>
+                                    </div>
+                                    <div class="body-view">
+                                        <span class="view-label">背面 (Back)</span>
+                                        <svg viewBox="0 0 200 450" class="human-body-svg-full">
+                                            <circle class="part-svg" data-part="後頭部" cx="100" cy="20" r="15"/>
+                                            <rect class="part-svg" data-part="背部" x="70" y="70" width="60" height="60"/>
+                                            <rect class="part-svg" data-part="腰部" x="65" y="130" width="70" height="30"/>
+                                            <path class="part-svg" data-part="仙骨部" d="M85,160 h30 l-15,25 z"/>
+                                            <rect class="part-svg" data-part="右臀部" x="60" y="165" width="38" height="45"/>
+                                            <rect class="part-svg" data-part="左臀部" x="102" y="165" width="38" height="45"/>
+                                            <rect class="part-svg" data-part="右手の甲" x="35" y="195" width="25" height="20"/>
+                                            <rect class="part-svg" data-part="左手の甲" x="140" y="195" width="25" height="20"/>
+                                            <rect class="part-svg" data-part="右踵" x="72" y="370" width="24" height="20"/>
+                                            <rect class="part-svg" data-part="左踵" x="104" y="370" width="24" height="20"/>
+                                            <rect class="part-svg" data-part="右足底" x="65" y="395" width="30" height="15"/>
+                                            <rect class="part-svg" data-part="左足底" x="105" y="395" width="30" height="15"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="body-inputs">
+                                <input type="text" id="body-part" style="background:#f0f0f0" placeholder="人型をタップ" readonly required>
+                                <input type="text" id="body-part-detail" placeholder="詳細(手首・指等)">
+                            </div>
+                            <input type="text" id="wound-size" placeholder="大きさ(例: 5cm)">
+                        </div>
+
+                        <div class="form-section">
+                            <h3>処置指示の作成</h3>
+                            <div class="label-hint">塗布タイミング</div>
+                            <div class="timing-group">
+                                <label><input type="checkbox" name="timing" value="入浴後"> 入浴後</label>
+                                <label><input type="checkbox" name="timing" value="排泄介助時"> 排泄介助時</label>
+                                <label><input type="checkbox" name="timing" value="朝・夕"> 朝・夕</label>
+                                <label><input type="checkbox" name="timing" value="就寝前"> 就寝前</label>
+                                <label><input type="checkbox" name="timing" value="随時"> 随時</label>
+　　　　　　　　　　　　　　　　<label><input type="checkbox" name="timing" value="看護職員"> 看護職員</label>
+                                <label><input type="checkbox" name="timing" value="timing-other-opt" onchange="toggleTimingOther()"> その他</label>
+                            </div>
+                            <input type="text" id="timing-other" class="hidden" placeholder="具体的なタイミングを入力">
+<div class="label-hint" style="color: var(--primary); font-size: 0.95rem; margin-top: 20px;">
+        ▼ 使用する薬剤を選択してください（複数選択可）
+    </div>
+                            <div id="medicine-checkboxes" class="med-grid"></div>
+                            <input type="text" id="medicine-other" class="hidden" placeholder="その他の薬剤名">
+
+                            <div class="label-hint">保護方法</div>
+                            <select id="protection-type">
+                                <option value="保護なし(塗布のみ)">保護なし(塗布のみ)</option>
+                                <option value="ガーゼ保護">ガーゼ保護</option>
+                                <option value="リント布固定">リント布固定</option>
+                                <option value="フィルム保護">フィルム保護</option>
+                                <option value="ハイドロコロイド">ハイドロコロイド</option>
+                                <option value="包帯保護">包帯保護</option>
+                            </select>
+
+                            <div class="label-hint">手順（自動生成されます）</div>
+                            <textarea id="method" rows="4"></textarea>
+                            <button type="submit" class="save-btn">この内容で登録する</button>
+                        </div>
+                    </form>
+                </section>
+
+                <hr class="section-divider">
+
+                <section class="history-area">
+                    <h3 class="section-title">📜 過去の履歴 (5件)</h3>
+                    <div id="history-list"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div id="room-manager-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>管理設定</h2>
+                <span class="close-btn" onclick="closeRoomManager()">&times;</span>
+            </div>
+            <div class="modal-body-container">
+                <div class="form-section">
+                    <h3>フロア名編集</h3>
+                    <div id="floor-edit-list"></div>
+                    <button class="secondary-btn" onclick="saveFloorNames()" style="width:100%; margin-top:10px;">保存</button>
+                </div>
+                <div class="form-section">
+    <h3>部屋の追加</h3>
+    <div class="label-hint">フロアを選択</div>
+    <select id="add-room-floor-select">
+        </select>
+    <input type="text" id="new-room-number" placeholder="新しい部屋番号 (例: 101)">
+    <button class="save-btn" onclick="addRoom()">部屋を追加する</button>
+</div>
+                <div id="room-manage-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
